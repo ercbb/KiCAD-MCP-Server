@@ -1,0 +1,141 @@
+/**
+ * Logger for KiCAD MCP server
+ */
+
+import { existsSync, mkdirSync, appendFileSync, writeFileSync, unlinkSync } from 'fs';
+import { join } from 'path';
+import * as os from 'os';
+
+// Log levels
+type LogLevel = 'error' | 'warn' | 'info' | 'debug';
+
+function resolveDefaultLogDir(): string {
+  const envLogDir = process.env.KICAD_MCP_LOG_DIR;
+  if (envLogDir) {
+    return envLogDir;
+  }
+
+  const candidates = [
+    join(os.homedir(), '.kicad-mcp', 'logs'),
+    join(process.cwd(), '.kicad-mcp', 'logs'),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (!existsSync(candidate)) {
+        mkdirSync(candidate, { recursive: true });
+      }
+      const probePath = join(candidate, '.write-test');
+      writeFileSync(probePath, 'ok');
+      unlinkSync(probePath);
+      process.env.KICAD_MCP_LOG_DIR = candidate;
+      return candidate;
+    } catch {
+      // Try the next writable location.
+    }
+  }
+
+  const fallback = join(process.cwd(), '.kicad-mcp', 'logs');
+  process.env.KICAD_MCP_LOG_DIR = fallback;
+  return fallback;
+}
+
+// Default log directory
+const DEFAULT_LOG_DIR = resolveDefaultLogDir();
+
+/**
+ * Logger class for KiCAD MCP server
+ */
+class Logger {
+  private logLevel: LogLevel = 'info';
+  private logDir: string = DEFAULT_LOG_DIR;
+  
+  /**
+   * Set the log level
+   * @param level Log level to set
+   */
+  setLogLevel(level: LogLevel): void {
+    this.logLevel = level;
+  }
+  
+  /**
+   * Set the log directory
+   * @param dir Directory to store log files
+   */
+  setLogDir(dir: string): void {
+    this.logDir = dir;
+    
+    // Ensure log directory exists
+    if (!existsSync(this.logDir)) {
+      mkdirSync(this.logDir, { recursive: true });
+    }
+  }
+  
+  /**
+   * Log an error message
+   * @param message Message to log
+   */
+  error(message: string): void {
+    this.log('error', message);
+  }
+  
+  /**
+   * Log a warning message
+   * @param message Message to log
+   */
+  warn(message: string): void {
+    if (['error', 'warn', 'info', 'debug'].includes(this.logLevel)) {
+      this.log('warn', message);
+    }
+  }
+  
+  /**
+   * Log an info message
+   * @param message Message to log
+   */
+  info(message: string): void {
+    if (['info', 'debug'].includes(this.logLevel)) {
+      this.log('info', message);
+    }
+  }
+  
+  /**
+   * Log a debug message
+   * @param message Message to log
+   */
+  debug(message: string): void {
+    if (this.logLevel === 'debug') {
+      this.log('debug', message);
+    }
+  }
+  
+  /**
+   * Log a message with the specified level
+   * @param level Log level
+   * @param message Message to log
+   */
+  private log(level: LogLevel, message: string): void {
+    const timestamp = new Date().toISOString();
+    const formattedMessage = `[${timestamp}] [${level.toUpperCase()}] ${message}`;
+
+    // Log to console.error (stderr) only - stdout is reserved for MCP protocol
+    // All log levels go to stderr to avoid corrupting STDIO MCP transport
+    console.error(formattedMessage);
+    
+    // Log to file
+    try {
+      // Ensure log directory exists
+      if (!existsSync(this.logDir)) {
+        mkdirSync(this.logDir, { recursive: true });
+      }
+      
+      const logFile = join(this.logDir, `kicad-mcp-${new Date().toISOString().split('T')[0]}.log`);
+      appendFileSync(logFile, formattedMessage + '\n');
+    } catch (error) {
+      console.error(`Failed to write to log file: ${error}`);
+    }
+  }
+}
+
+// Create and export logger instance
+export const logger = new Logger();

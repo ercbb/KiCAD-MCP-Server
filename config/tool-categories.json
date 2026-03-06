@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "name": "project",
+      "description": "Project lifecycle: create, open, save, and inspect KiCad projects",
+      "tools": [
+        "create_project",
+        "open_project",
+        "save_project",
+        "get_project_info"
+      ]
+    },
+    {
+      "name": "board",
+      "description": "Board configuration: size, layers, outline, mounting holes, and visualization",
+      "tools": [
+        "set_board_size",
+        "add_layer",
+        "set_active_layer",
+        "get_board_info",
+        "get_layer_list",
+        "add_board_outline",
+        "add_mounting_hole",
+        "add_board_text",
+        "add_zone",
+        "get_board_extents",
+        "get_board_2d_view"
+      ]
+    },
+    {
+      "name": "component",
+      "description": "Component operations: place, inspect, edit, and arrange PCB components",
+      "tools": [
+        "place_component",
+        "move_component",
+        "rotate_component",
+        "delete_component",
+        "edit_component",
+        "find_component",
+        "get_component_properties",
+        "add_component_annotation",
+        "group_components",
+        "replace_component",
+        "get_component_pads",
+        "get_component_list",
+        "get_pad_position",
+        "place_component_array",
+        "align_components",
+        "duplicate_component"
+      ]
+    },
+    {
+      "name": "routing",
+      "description": "Routing and net operations: nets, traces, vias, zones, and routing utilities",
+      "tools": [
+        "add_net",
+        "route_trace",
+        "add_via",
+        "add_copper_pour",
+        "delete_trace",
+        "query_traces",
+        "get_nets_list",
+        "modify_trace",
+        "create_netclass",
+        "route_differential_pair",
+        "refill_zones",
+        "route_pad_to_pad",
+        "copy_routing_pattern"
+      ]
+    },
+    {
+      "name": "drc",
+      "description": "Design rule checking and electrical validation",
+      "tools": [
+        "set_design_rules",
+        "get_design_rules",
+        "run_drc",
+        "add_net_class",
+        "assign_net_to_class",
+        "set_layer_constraints",
+        "check_clearance",
+        "get_drc_violations"
+      ]
+    },
+    {
+      "name": "schematic",
+      "description": "Schematic capture: symbols, wires, net labels, and netlists",
+      "tools": [
+        "create_schematic",
+        "add_schematic_component",
+        "delete_schematic_component",
+        "edit_schematic_component",
+        "add_wire",
+        "add_schematic_connection",
+        "add_schematic_net_label",
+        "connect_to_net",
+        "get_net_connections",
+        "generate_netlist"
+      ]
+    },
+    {
+      "name": "library",
+      "description": "Footprint and symbol library search and inspection",
+      "tools": [
+        "list_libraries",
+        "search_footprints",
+        "list_library_footprints",
+        "get_footprint_info",
+        "list_symbol_libraries",
+        "search_symbols",
+        "list_library_symbols",
+        "get_symbol_info"
+      ]
+    },
+    {
+      "name": "jlcpcb",
+      "description": "JLCPCB catalog integration for part search, pricing, and alternatives",
+      "tools": [
+        "download_jlcpcb_database",
+        "search_jlcpcb_parts",
+        "get_jlcpcb_part",
+        "get_jlcpcb_database_stats",
+        "suggest_jlcpcb_alternatives"
+      ]
+    },
+    {
+      "name": "datasheet",
+      "description": "Datasheet enrichment and URL generation from LCSC identifiers",
+      "tools": [
+        "enrich_datasheets",
+        "get_datasheet_url"
+      ]
+    },
+    {
+      "name": "footprint",
+      "description": "Footprint authoring and footprint-library registration",
+      "tools": [
+        "create_footprint",
+        "edit_footprint_pad",
+        "register_footprint_library",
+        "list_footprint_libraries"
+      ]
+    },
+    {
+      "name": "symbol",
+      "description": "Symbol authoring and symbol-library registration",
+      "tools": [
+        "create_symbol",
+        "delete_symbol",
+        "list_symbols_in_library",
+        "register_symbol_library"
+      ]
+    },
+    {
+      "name": "ui",
+      "description": "KiCad UI process management and backend diagnostics",
+      "tools": [
+        "get_backend_info",
+        "check_kicad_ui",
+        "launch_kicad_ui"
+      ]
+    },
+    {
+      "name": "export",
+      "description": "Fabrication and documentation export formats",
+      "tools": [
+        "export_gerber",
+        "export_pdf",
+        "export_svg",
+        "export_3d",
+        "export_bom",
+        "export_netlist",
+        "export_position_file",
+        "export_vrml"
+      ]
+    }
+  ]
+}

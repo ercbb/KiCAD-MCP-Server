@@ -1,0 +1,390 @@
+/**
+ * Routing tools for KiCAD MCP server
+ */
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { registerManifestBackedTool } from "./manifest.js";
+
+export function registerRoutingTools(
+  server: McpServer,
+  callKicadScript: Function,
+) {
+  // Add net tool
+  registerManifestBackedTool(
+    server,
+    "add_net",
+    {
+      name: z.string().describe("Net name"),
+      netClass: z.string().optional().describe("Net class name"),
+    },
+    async (args: { name: string; netClass?: string }) => {
+      const result = await callKicadScript("add_net", {
+        name: args.name,
+        class: args.netClass,
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Route trace tool
+  registerManifestBackedTool(
+    server,
+    "route_trace",
+    {
+      start: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          unit: z.string().optional(),
+        })
+        .describe("Start position"),
+      end: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          unit: z.string().optional(),
+        })
+        .describe("End position"),
+      layer: z.string().describe("PCB layer"),
+      width: z.number().describe("Trace width in mm"),
+      net: z.string().describe("Net name"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("route_trace", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Add via tool
+  registerManifestBackedTool(
+    server,
+    "add_via",
+    {
+      position: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          unit: z.string().optional(),
+        })
+        .describe("Via position"),
+      net: z.string().describe("Net name"),
+      viaType: z
+        .string()
+        .optional()
+        .describe("Via type (through, blind, buried)"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("add_via", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Add copper pour tool
+  server.tool(
+    "add_copper_pour",
+    "Add a copper pour (ground/power plane) to the PCB",
+    {
+      layer: z.string().describe("PCB layer"),
+      net: z.string().describe("Net name"),
+      clearance: z.number().optional().describe("Clearance in mm"),
+      outline: z
+        .array(z.object({ x: z.number(), y: z.number() }))
+        .optional()
+        .describe(
+          "Array of {x, y} points defining the pour boundary. If omitted, the board outline is used.",
+        ),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("add_copper_pour", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Delete trace tool
+  server.tool(
+    "delete_trace",
+    "Delete traces from the PCB. Can delete by UUID, position, or bulk-delete all traces on a net.",
+    {
+      traceUuid: z
+        .string()
+        .optional()
+        .describe("UUID of a specific trace to delete"),
+      position: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          unit: z.enum(["mm", "inch"]).optional(),
+        })
+        .optional()
+        .describe("Delete trace nearest to this position"),
+      net: z
+        .string()
+        .optional()
+        .describe("Delete all traces on this net (bulk delete)"),
+      layer: z
+        .string()
+        .optional()
+        .describe("Filter by layer when using net-based deletion"),
+      includeVias: z
+        .boolean()
+        .optional()
+        .describe("Include vias in net-based deletion"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("delete_trace", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Query traces tool
+  server.tool(
+    "query_traces",
+    "Query traces on the board with optional filters by net, layer, or bounding box.",
+    {
+      net: z.string().optional().describe("Filter by net name"),
+      layer: z.string().optional().describe("Filter by layer name"),
+      boundingBox: z
+        .object({
+          x1: z.number(),
+          y1: z.number(),
+          x2: z.number(),
+          y2: z.number(),
+          unit: z.enum(["mm", "inch"]).optional(),
+        })
+        .optional()
+        .describe("Filter by bounding box region"),
+      unit: z.enum(["mm", "inch"]).optional().describe("Unit for coordinates"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("query_traces", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Get nets list tool
+  registerManifestBackedTool(
+    server,
+    "get_nets_list",
+    {
+      includeStats: z
+        .boolean()
+        .optional()
+        .describe("Include statistics (track count, total length, etc.)"),
+      unit: z
+        .enum(["mm", "inch"])
+        .optional()
+        .describe("Unit for length measurements"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("get_nets_list", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Modify trace tool
+  server.tool(
+    "modify_trace",
+    "Modify an existing trace (change width, layer, or net).",
+    {
+      traceUuid: z.string().describe("UUID of the trace to modify"),
+      width: z.number().optional().describe("New trace width in mm"),
+      layer: z.string().optional().describe("New layer name"),
+      net: z.string().optional().describe("New net name"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("modify_trace", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Create netclass tool
+  server.tool(
+    "create_netclass",
+    "Create a new net class with custom design rules.",
+    {
+      name: z.string().describe("Net class name"),
+      traceWidth: z.number().optional().describe("Default trace width in mm"),
+      clearance: z.number().optional().describe("Clearance in mm"),
+      viaDiameter: z.number().optional().describe("Via diameter in mm"),
+      viaDrill: z.number().optional().describe("Via drill size in mm"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("create_netclass", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Route differential pair tool
+  server.tool(
+    "route_differential_pair",
+    "Route a differential pair between two sets of points.",
+    {
+      positivePad: z
+        .object({
+          reference: z.string(),
+          pad: z.string(),
+        })
+        .describe("Positive pad (component and pad number)"),
+      negativePad: z
+        .object({
+          reference: z.string(),
+          pad: z.string(),
+        })
+        .describe("Negative pad (component and pad number)"),
+      layer: z.string().describe("PCB layer"),
+      width: z.number().describe("Trace width in mm"),
+      gap: z.number().describe("Gap between traces in mm"),
+      positiveNet: z.string().describe("Positive net name"),
+      negativeNet: z.string().describe("Negative net name"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("route_differential_pair", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Refill zones tool
+  server.tool(
+    "refill_zones",
+    "Refill all copper zones on the board. IPC mode refills zones immediately. The SWIG path is blocked by default because KiCad's legacy zone filler can segfault; use IPC or refill inside KiCad UI unless you explicitly opt into the unsafe SWIG override.",
+    {},
+    async (args: any) => {
+      const result = await callKicadScript("refill_zones", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Route pad to pad tool
+  server.tool(
+    "route_pad_to_pad",
+    "Route a trace directly from one component pad to another without needing separate get_pad_position calls. Automatically looks up pad coordinates and uses the pad's net. Saves token usage compared to the 3-step get_pad_position + get_pad_position + route_trace sequence.",
+    {
+      fromRef: z.string().describe("Reference of the source component (e.g. 'U2')"),
+      fromPad: z.union([z.string(), z.number()]).describe("Pad number on the source component (e.g. '6' or 6)"),
+      toRef: z.string().describe("Reference of the target component (e.g. 'U1')"),
+      toPad: z.union([z.string(), z.number()]).describe("Pad number on the target component (e.g. '15' or 15)"),
+      layer: z.string().optional().describe("PCB layer (default: F.Cu)"),
+      width: z.number().optional().describe("Trace width in mm (default: board default)"),
+      net: z.string().optional().describe("Net name override (default: auto-detected from pad)"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("route_pad_to_pad", args);
+      return {
+        content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+      };
+    },
+  );
+
+  // Copy routing pattern tool
+  server.tool(
+    "copy_routing_pattern",
+    "Copy routing pattern (traces and vias) from a group of source components to a matching group of target components. The offset is calculated automatically from the position difference between the first source and first target component. Useful for replicating routing between identical circuit blocks.",
+    {
+      sourceRefs: z
+        .array(z.string())
+        .describe("References of the source components (e.g. ['U1', 'R1', 'C1'])"),
+      targetRefs: z
+        .array(z.string())
+        .describe(
+          "References of the target components in same order as sourceRefs (e.g. ['U2', 'R2', 'C2'])",
+        ),
+      includeVias: z
+        .boolean()
+        .optional()
+        .describe("Also copy vias (default: true)"),
+      traceWidth: z
+        .number()
+        .optional()
+        .describe("Override trace width in mm (default: keep original width)"),
+    },
+    async (args: any) => {
+      const result = await callKicadScript("copy_routing_pattern", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+}

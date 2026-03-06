@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "transport": "stdio",
+  "command": "node",
+  "entrypoint": "dist/index.js",
+  "supportedClients": [
+    "Codex",
+    "Claude Code",
+    "OpenCode",
+    "Claude Desktop",
+    "Cline"
+  ],
+  "optionalEnv": [
+    "PYTHONPATH",
+    "KICAD_PYTHON",
+    "LOG_LEVEL",
+    "NODE_ENV",
+    "KICAD_AUTO_LAUNCH",
+    "KICAD_BACKEND"
+  ],
+  "notes": [
+    "Use the TypeScript MCP server as the only external MCP endpoint.",
+    "Point clients at dist/index.js over stdio.",
+    "PYTHONPATH is only needed when KiCad Python modules cannot be auto-detected."
+  ]
+}

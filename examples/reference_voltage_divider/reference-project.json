@@ -1,0 +1,23 @@
+{
+  "name": "reference_voltage_divider",
+  "description": "Two-resistor voltage divider reference project created through MCP",
+  "schematicPath": "examples/reference_voltage_divider/reference_voltage_divider.kicad_sch",
+  "boardPath": "examples/reference_voltage_divider/reference_voltage_divider.kicad_pcb",
+  "nets": [
+    "VIN",
+    "VOUT",
+    "GND"
+  ],
+  "components": [
+    {
+      "reference": "R1",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric"
+    },
+    {
+      "reference": "R2",
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric"
+    }
+  ]
+}

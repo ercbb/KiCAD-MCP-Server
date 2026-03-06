@@ -1,0 +1,445 @@
+/**
+ * Schematic tools for KiCAD MCP server
+ */
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { registerManifestBackedTool } from "./manifest.js";
+
+export function registerSchematicTools(
+  server: McpServer,
+  callKicadScript: Function,
+) {
+  // Create schematic tool
+  registerManifestBackedTool(
+    server,
+    "create_schematic",
+    {
+      name: z.string().describe("Schematic name"),
+      path: z.string().optional().describe("Optional path"),
+    },
+    async (args: { name: string; path?: string }) => {
+      const result = await callKicadScript("create_schematic", args);
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Add component to schematic
+  registerManifestBackedTool(
+    server,
+    "add_schematic_component",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      symbol: z
+        .string()
+        .describe(
+          "Symbol library:name reference (e.g., Device:R, EDA-MCP:ESP32-C3)",
+        ),
+      reference: z.string().describe("Component reference (e.g., R1, U1)"),
+      value: z.string().optional().describe("Component value"),
+      footprint: z.string().optional().describe("KiCAD footprint (e.g. Resistor_SMD:R_0603_1608Metric)"),
+      position: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+        })
+        .optional()
+        .describe("Position on schematic"),
+    },
+    async (args: {
+      schematicPath: string;
+      symbol: string;
+      reference: string;
+      value?: string;
+      footprint?: string;
+      position?: { x: number; y: number };
+    }) => {
+      // Transform to what Python backend expects
+      const [library, symbolName] = args.symbol.includes(":")
+        ? args.symbol.split(":")
+        : ["Device", args.symbol];
+
+      const transformed = {
+        schematicPath: args.schematicPath,
+        component: {
+          library,
+          type: symbolName,
+          reference: args.reference,
+          value: args.value,
+          footprint: args.footprint ?? "",
+          // Python expects flat x, y not nested position
+          x: args.position?.x ?? 0,
+          y: args.position?.y ?? 0,
+        },
+      };
+
+      const result = await callKicadScript(
+        "add_schematic_component",
+        transformed,
+      );
+      if (result.success) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully added ${args.reference} (${args.symbol}) to schematic`,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to add component: ${result.message || JSON.stringify(result)}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  // Delete component from schematic
+  server.tool(
+    "delete_schematic_component",
+    `Remove a placed symbol from a KiCAD schematic (.kicad_sch).
+
+This removes the symbol instance (the placed component) from the schematic.
+It does NOT remove the symbol definition from lib_symbols.
+
+Note: This tool operates on schematic files (.kicad_sch).
+To remove a footprint from a PCB, use delete_component instead.`,
+    {
+      schematicPath: z.string().describe("Path to the .kicad_sch file"),
+      reference: z
+        .string()
+        .describe("Reference designator of the component to remove (e.g. R1, U3)"),
+    },
+    async (args: { schematicPath: string; reference: string }) => {
+      const result = await callKicadScript("delete_schematic_component", args);
+      if (result.success) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully removed ${args.reference} from schematic`,
+            },
+          ],
+        };
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Failed to remove component: ${result.message || "Unknown error"}`,
+          },
+        ],
+      };
+    },
+  );
+
+  // Edit component properties in schematic (footprint, value, reference)
+  server.tool(
+    "edit_schematic_component",
+    `Update properties of a placed symbol in a KiCAD schematic (.kicad_sch) in-place.
+
+Use this tool to assign or update a footprint, change the value, or rename the reference
+of an already-placed component. This is more efficient than delete + re-add because it
+preserves the component's position and UUID.
+
+Note: operates on .kicad_sch files only. To modify a PCB footprint use edit_component.`,
+    {
+      schematicPath: z.string().describe("Path to the .kicad_sch file"),
+      reference: z.string().describe("Current reference designator of the component (e.g. R1, U3)"),
+      footprint: z.string().optional().describe("New KiCAD footprint string (e.g. Resistor_SMD:R_0603_1608Metric)"),
+      value: z.string().optional().describe("New value string (e.g. 10k, 100nF)"),
+      newReference: z.string().optional().describe("Rename the reference designator (e.g. R1 → R10)"),
+    },
+    async (args: {
+      schematicPath: string;
+      reference: string;
+      footprint?: string;
+      value?: string;
+      newReference?: string;
+    }) => {
+      const result = await callKicadScript("edit_schematic_component", args);
+      if (result.success) {
+        const changes = Object.entries(result.updated ?? {})
+          .map(([k, v]) => `${k}=${v}`)
+          .join(", ");
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `Successfully updated ${args.reference}: ${changes}`,
+            },
+          ],
+        };
+      }
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: `Failed to edit component: ${result.message || "Unknown error"}`,
+          },
+        ],
+      };
+    },
+  );
+
+  // Connect components with wire
+  registerManifestBackedTool(
+    server,
+    "add_wire",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      start: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+        })
+        .describe("Start position"),
+      end: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+        })
+        .describe("End position"),
+    },
+    async (args: {
+      schematicPath: string;
+      start: { x: number; y: number };
+      end: { x: number; y: number };
+    }) => {
+      const result = await callKicadScript("add_schematic_wire", {
+        schematicPath: args.schematicPath,
+        startPoint: [args.start.x, args.start.y],
+        endPoint: [args.end.x, args.end.y],
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    },
+  );
+
+  // Add pin-to-pin connection
+  registerManifestBackedTool(
+    server,
+    "add_schematic_connection",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      sourceRef: z.string().describe("Source component reference (e.g., R1)"),
+      sourcePin: z
+        .string()
+        .describe("Source pin name/number (e.g., 1, 2, GND)"),
+      targetRef: z.string().describe("Target component reference (e.g., C1)"),
+      targetPin: z
+        .string()
+        .describe("Target pin name/number (e.g., 1, 2, VCC)"),
+    },
+    async (args: {
+      schematicPath: string;
+      sourceRef: string;
+      sourcePin: string;
+      targetRef: string;
+      targetPin: string;
+    }) => {
+      const result = await callKicadScript("add_schematic_connection", args);
+      if (result.success) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully connected ${args.sourceRef}/${args.sourcePin} to ${args.targetRef}/${args.targetPin}`,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to add connection: ${result.message || "Unknown error"}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  // Add net label
+  registerManifestBackedTool(
+    server,
+    "add_schematic_net_label",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      netName: z
+        .string()
+        .describe("Name of the net (e.g., VCC, GND, SIGNAL_1)"),
+      position: z
+        .array(z.number())
+        .length(2)
+        .describe("Position [x, y] for the label"),
+    },
+    async (args: {
+      schematicPath: string;
+      netName: string;
+      position: number[];
+    }) => {
+      const result = await callKicadScript("add_schematic_net_label", args);
+      if (result.success) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully added net label '${args.netName}' at position [${args.position}]`,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to add net label: ${result.message || "Unknown error"}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  // Connect pin to net
+  server.tool(
+    "connect_to_net",
+    "Connect a component pin to a named net",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      componentRef: z.string().describe("Component reference (e.g., U1, R1)"),
+      pinName: z.string().describe("Pin name/number to connect"),
+      netName: z.string().describe("Name of the net to connect to"),
+    },
+    async (args: {
+      schematicPath: string;
+      componentRef: string;
+      pinName: string;
+      netName: string;
+    }) => {
+      const result = await callKicadScript("connect_to_net", args);
+      if (result.success) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Successfully connected ${args.componentRef}/${args.pinName} to net '${args.netName}'`,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to connect to net: ${result.message || "Unknown error"}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  // Get net connections
+  registerManifestBackedTool(
+    server,
+    "get_net_connections",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+      netName: z.string().describe("Name of the net to query"),
+    },
+    async (args: { schematicPath: string; netName: string }) => {
+      const result = await callKicadScript("get_net_connections", args);
+      if (result.success && result.connections) {
+        const connectionList = result.connections
+          .map((conn: any) => `  - ${conn.component}/${conn.pin}`)
+          .join("\n");
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Net '${args.netName}' connections:\n${connectionList}`,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to get net connections: ${result.message || "Unknown error"}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+
+  // Generate netlist
+  registerManifestBackedTool(
+    server,
+    "generate_netlist",
+    {
+      schematicPath: z.string().describe("Path to the schematic file"),
+    },
+    async (args: { schematicPath: string }) => {
+      const result = await callKicadScript("generate_netlist", args);
+      if (result.success && result.netlist) {
+        const netlist = result.netlist;
+        const output = [
+          `=== Netlist for ${args.schematicPath} ===`,
+          `\nComponents (${netlist.components.length}):`,
+          ...netlist.components.map(
+            (comp: any) =>
+              `  ${comp.reference}: ${comp.value} (${comp.footprint || "No footprint"})`,
+          ),
+          `\nNets (${netlist.nets.length}):`,
+          ...netlist.nets.map((net: any) => {
+            const connections = net.connections
+              .map((conn: any) => `${conn.component}/${conn.pin}`)
+              .join(", ");
+            return `  ${net.name}: ${connections}`;
+          }),
+        ].join("\n");
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: output,
+            },
+          ],
+        };
+      } else {
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Failed to generate netlist: ${result.message || "Unknown error"}`,
+            },
+          ],
+        };
+      }
+    },
+  );
+}

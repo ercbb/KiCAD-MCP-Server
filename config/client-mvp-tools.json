@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "tools": [
+    { "tool_name": "create_project", "backend_command": "create_project", "direct": true, "stage": "project", "summary": "Create a KiCad project with board and schematic files." },
+    { "tool_name": "open_project", "backend_command": "open_project", "direct": true, "stage": "project", "summary": "Open an existing KiCad project or board file." },
+    { "tool_name": "save_project", "backend_command": "save_project", "direct": true, "stage": "project", "summary": "Save the active project, optionally to a new path." },
+    { "tool_name": "get_project_info", "backend_command": "get_project_info", "direct": true, "stage": "project", "summary": "Read metadata about the current project." },
+    { "tool_name": "create_schematic", "backend_command": "create_schematic", "direct": true, "stage": "schematic", "summary": "Create a schematic file for circuit capture." },
+    { "tool_name": "add_schematic_component", "backend_command": "add_schematic_component", "direct": true, "stage": "schematic", "summary": "Place a symbol onto the schematic." },
+    { "tool_name": "add_wire", "backend_command": "add_schematic_wire", "direct": true, "stage": "schematic", "summary": "Draw a wire segment between two schematic points." },
+    { "tool_name": "add_schematic_connection", "backend_command": "add_schematic_connection", "direct": true, "stage": "schematic", "summary": "Connect two component pins with automatic routing." },
+    { "tool_name": "add_schematic_net_label", "backend_command": "add_schematic_net_label", "direct": true, "stage": "schematic", "summary": "Apply a named net label in the schematic." },
+    { "tool_name": "get_net_connections", "backend_command": "get_net_connections", "direct": true, "stage": "schematic", "summary": "Inspect all pins attached to a schematic net." },
+    { "tool_name": "generate_netlist", "backend_command": "generate_netlist", "direct": true, "stage": "schematic", "summary": "Generate a netlist from the schematic." },
+    { "tool_name": "get_board_info", "backend_command": "get_board_info", "direct": true, "stage": "pcb", "summary": "Read board dimensions, layers, and general state." },
+    { "tool_name": "set_board_size", "backend_command": "set_board_size", "direct": true, "stage": "pcb", "summary": "Set the target board size." },
+    { "tool_name": "add_board_outline", "backend_command": "add_board_outline", "direct": true, "stage": "pcb", "summary": "Create the board outline on Edge.Cuts." },
+    { "tool_name": "place_component", "backend_command": "place_component", "direct": true, "stage": "pcb", "summary": "Place a footprint on the PCB." },
+    { "tool_name": "move_component", "backend_command": "move_component", "direct": true, "stage": "pcb", "summary": "Move an existing PCB component." },
+    { "tool_name": "rotate_component", "backend_command": "rotate_component", "direct": true, "stage": "pcb", "summary": "Rotate an existing PCB component." },
+    { "tool_name": "get_component_list", "backend_command": "get_component_list", "direct": true, "stage": "pcb", "summary": "List components placed on the PCB." },
+    { "tool_name": "add_net", "backend_command": "add_net", "direct": true, "stage": "pcb", "summary": "Create a PCB net." },
+    { "tool_name": "route_trace", "backend_command": "route_trace", "direct": true, "stage": "pcb", "summary": "Route a copper trace." },
+    { "tool_name": "add_via", "backend_command": "add_via", "direct": true, "stage": "pcb", "summary": "Insert a via for layer changes." },
+    { "tool_name": "get_nets_list", "backend_command": "get_nets_list", "direct": true, "stage": "pcb", "summary": "List nets currently present on the PCB." },
+    { "tool_name": "run_drc", "backend_command": "run_drc", "direct": true, "stage": "verification", "summary": "Run design-rule checks on the PCB." },
+    { "tool_name": "export_gerber", "backend_command": "export_gerber", "direct": true, "stage": "verification", "summary": "Export fabrication Gerber output." },
+    { "tool_name": "check_kicad_ui", "backend_command": "check_kicad_ui", "direct": true, "stage": "system", "summary": "Check whether KiCad UI is running." },
+    { "tool_name": "launch_kicad_ui", "backend_command": "launch_kicad_ui", "direct": true, "stage": "system", "summary": "Launch KiCad UI and optionally open a project." },
+    { "tool_name": "get_backend_info", "backend_command": "get_backend_info", "direct": true, "stage": "system", "summary": "Report whether IPC or SWIG backend is active." }
+  ]
+}

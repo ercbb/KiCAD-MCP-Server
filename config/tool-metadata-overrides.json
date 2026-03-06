@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "tools": {
+    "add_component_annotation": {
+      "title": "Add Component Annotation",
+      "description": "Add a text annotation tied to an existing PCB component."
+    },
+    "add_net_class": {
+      "title": "Add Net Class",
+      "description": "Create a named net class with routing and clearance defaults."
+    },
+    "add_wire": {
+      "title": "Add Schematic Wire",
+      "description": "Draw a wire between two explicit schematic points."
+    },
+    "add_zone": {
+      "title": "Add Copper Zone",
+      "description": "Create a copper zone or pour on a selected PCB layer."
+    },
+    "assign_net_to_class": {
+      "title": "Assign Net To Class",
+      "description": "Assign an existing PCB net to a named net class."
+    },
+    "check_clearance": {
+      "title": "Check Clearance",
+      "description": "Measure clearance between two PCB items using current design rules."
+    },
+    "create_footprint": {
+      "title": "Create Footprint",
+      "description": "Create a KiCad footprint in a .pretty library directory."
+    },
+    "create_symbol": {
+      "title": "Create Symbol",
+      "description": "Create a KiCad schematic symbol in a .kicad_sym library."
+    },
+    "edit_footprint_pad": {
+      "title": "Edit Footprint Pad",
+      "description": "Edit pad geometry or drill data inside an existing footprint file."
+    },
+    "export_netlist": {
+      "title": "Export Netlist",
+      "description": "Export the PCB netlist in a selected output format."
+    },
+    "export_position_file": {
+      "title": "Export Position File",
+      "description": "Export pick-and-place position data for assembled boards."
+    },
+    "export_vrml": {
+      "title": "Export VRML",
+      "description": "Export a VRML 3D model of the PCB."
+    },
+    "group_components": {
+      "title": "Group Components",
+      "description": "Create or update a logical group of PCB components."
+    },
+    "list_footprint_libraries": {
+      "title": "List Footprint Libraries",
+      "description": "List available KiCad footprint libraries on disk."
+    },
+    "register_footprint_library": {
+      "title": "Register Footprint Library",
+      "description": "Register a .pretty footprint library in KiCad's fp-lib-table."
+    },
+    "register_symbol_library": {
+      "title": "Register Symbol Library",
+      "description": "Register a .kicad_sym symbol library in KiCad's sym-lib-table."
+    },
+    "replace_component": {
+      "title": "Replace Component",
+      "description": "Swap an existing PCB component to a different part or footprint."
+    },
+    "set_layer_constraints": {
+      "title": "Set Layer Constraints",
+      "description": "Set routing constraints that apply to a specific PCB layer."
+    }
+  }
+}
